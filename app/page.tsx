@@ -1,9 +1,12 @@
-import { sortPosts, allCoreContent } from 'pliny/utils/contentlayer'
-import { allBlogs } from 'contentlayer/generated'
+import { allCoreContent, CoreContent } from 'pliny/utils/contentlayer'
 import Main from './Main'
+import { fetchBlogsData } from 'app/lib/blog'
+import { Blog } from 'contentlayer/generated'
 
 export default async function Page() {
-  const sortedPosts = sortPosts(allBlogs)
-  const posts = allCoreContent(sortedPosts)
-  return <Main posts={posts} />
+  const blogData = await fetchBlogsData({})
+  const blogs = blogData.blogs
+
+  const displayPosts: CoreContent<Blog>[] = allCoreContent(blogs as Blog[])
+  return <Main posts={displayPosts} />
 }

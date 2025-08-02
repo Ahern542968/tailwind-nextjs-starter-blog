@@ -1,14 +1,15 @@
 import { slug } from 'github-slugger'
-import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer'
+import { allCoreContent, CoreContent } from 'pliny/utils/contentlayer'
 import ListLayout from '@/layouts/ListLayoutWithTags'
-import { allBlogs } from 'contentlayer/generated'
-import tagData from 'app/tag-data.json'
 import { notFound } from 'next/navigation'
+import { fetchTagData } from 'app/lib/tags'
+import { fetchBlogsData } from 'app/lib/blog'
+import { Blog } from 'contentlayer/generated'
 
-const POSTS_PER_PAGE = 5
+const POSTS_PER_PAGE = 3
 
 export const generateStaticParams = async () => {
-  const tagCounts = tagData as Record<string, number>
+  const tagCounts = await fetchTagData()
   return Object.keys(tagCounts).flatMap((tag) => {
     const postCount = tagCounts[tag]
     const totalPages = Math.max(1, Math.ceil(postCount / POSTS_PER_PAGE))
@@ -24,30 +25,28 @@ export default async function TagPage(props: { params: Promise<{ tag: string; pa
   const tag = decodeURI(params.tag)
   const title = tag[0].toUpperCase() + tag.split(' ').join('-').slice(1)
   const pageNumber = parseInt(params.page)
-  const filteredPosts = allCoreContent(
-    sortPosts(allBlogs.filter((post) => post.tags && post.tags.map((t) => slug(t)).includes(tag)))
-  )
-  const totalPages = Math.ceil(filteredPosts.length / POSTS_PER_PAGE)
+
+  const blogData = await fetchBlogsData({ page_size: POSTS_PER_PAGE, tag: tag, page: pageNumber })
+  const blogs = blogData.blogs
+  const displayPosts: CoreContent<Blog>[] = allCoreContent(blogs as Blog[])
+  const totalPages = Math.ceil(blogData.total / POSTS_PER_PAGE)
 
   // Return 404 for invalid page numbers or empty pages
   if (pageNumber <= 0 || pageNumber > totalPages || isNaN(pageNumber)) {
     return notFound()
   }
-  const initialDisplayPosts = filteredPosts.slice(
-    POSTS_PER_PAGE * (pageNumber - 1),
-    POSTS_PER_PAGE * pageNumber
-  )
   const pagination = {
     currentPage: pageNumber,
     totalPages: totalPages,
   }
+  const tagCounts = await fetchTagData()
 
   return (
     <ListLayout
-      posts={filteredPosts}
-      initialDisplayPosts={initialDisplayPosts}
+      displayPosts={displayPosts}
       pagination={pagination}
       title={title}
+      tagData={tagCounts}
     />
   )
 }

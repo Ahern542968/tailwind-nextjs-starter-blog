@@ -1,28 +1,33 @@
-import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer'
-import { allBlogs } from 'contentlayer/generated'
+import { allCoreContent, CoreContent, sortPosts } from 'pliny/utils/contentlayer'
 import { genPageMetadata } from 'app/seo'
 import ListLayout from '@/layouts/ListLayoutWithTags'
+import { fetchTagData } from 'app/lib/tags'
+import { fetchBlogsData } from 'app/lib/blog'
+import { Blog } from 'contentlayer/generated'
 
-const POSTS_PER_PAGE = 5
+const POSTS_PER_PAGE = 3
 
 export const metadata = genPageMetadata({ title: 'Blog' })
 
 export default async function BlogPage(props: { searchParams: Promise<{ page: string }> }) {
-  const posts = allCoreContent(sortPosts(allBlogs))
-  const pageNumber = 1
-  const totalPages = Math.ceil(posts.length / POSTS_PER_PAGE)
-  const initialDisplayPosts = posts.slice(0, POSTS_PER_PAGE * pageNumber)
+  const blogData = await fetchBlogsData({ page_size: POSTS_PER_PAGE })
+  const blogs = blogData.blogs
+
+  const displayPosts: CoreContent<Blog>[] = allCoreContent(blogs as Blog[])
+  const totalPages = Math.ceil(blogData.total / POSTS_PER_PAGE)
+
   const pagination = {
-    currentPage: pageNumber,
+    currentPage: 1,
     totalPages: totalPages,
   }
+  const tagCounts = await fetchTagData()
 
   return (
     <ListLayout
-      posts={posts}
-      initialDisplayPosts={initialDisplayPosts}
+      displayPosts={displayPosts}
       pagination={pagination}
       title="All Posts"
+      tagData={tagCounts}
     />
   )
 }
