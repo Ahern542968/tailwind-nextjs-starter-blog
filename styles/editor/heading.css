@@ -1,0 +1,16 @@
+.editor-content h1 {
+  font-size: 2em;
+  font-weight: bold;
+}
+.editor-content h2 {
+  font-size: 1.75em;
+  font-weight: bold;
+}
+.editor-content h3 {
+  font-size: 1.5em;
+  font-weight: bold;
+}
+.editor-content h4 {
+  font-size: 1.25em;
+  font-weight: bold;
+}
